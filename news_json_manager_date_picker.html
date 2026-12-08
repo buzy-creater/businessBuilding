@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="ja">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   お知らせJSON管理ツール
+  </title>
+  <style>
+   :root {
+  font-family: -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  color: #192839;
+  background: #f5f7fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  background: #143452;
+  color: #fff;
+  padding: 23px 5%;
+}
+
+header h1 {
+  font-size: 22px;
+  margin: 0 0 7px;
+}
+
+header p {
+  margin: 0;
+  color: #dce5ef;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1180px;
+  margin: 22px auto;
+  padding: 0 16px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #dfe6ed;
+  border-radius: 12px;
+  padding: 19px;
+  margin-bottom: 17px;
+  box-shadow: 0 2px 8px #00000008;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+
+.muted {
+  font-size: 12px;
+  color: #66798d;
+  line-height: 1.7;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #c9d6e2;
+  border-radius: 7px;
+  color: #183148;
+}
+
+.btn.primary {
+  background: #1769c6;
+  border-color: #1769c6;
+  color: #fff;
+}
+
+.btn.danger {
+  color: #a22d30;
+  border-color: #e4bfc0;
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(.96);
+}
+
+input[type=file] {
+  display: none;
+}
+
+input[type=text],input[type=search],input[type=date],select {
+  padding: 10px;
+  border: 1px solid #c9d6e2;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  color: #172c42;
+  width: 100%;
+}
+
+input[type=checkbox] {
+  accent-color: #1769c6;
+}
+
+.tag {
+  background: #eaf1f8;
+  border-radius: 30px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+#fileStatus {
+  font-weight: 600;
+}
+
+.banner {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #edf4fc;
+  color: #23496b;
+  margin-top: 10px;
+  line-height: 1.7;
+}
+
+.banner.warning {
+  background: #fff5de;
+  color: #77510c;
+}
+
+.banner.error {
+  background: #fdebec;
+  color: #8b222d;
+}
+
+.banner.good {
+  background: #e9f8f1;
+  color: #1e6248;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  margin-top: 13px;
+  border: 1px solid #e0e6ed;
+  border-radius: 8px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  min-width: 760px;
+}
+
+td,th {
+  text-align: left;
+  border-bottom: 1px solid #e7ebf0;
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+th {
+  background: #f1f5f9;
+  color: #43576d;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.titleCell {
+  min-width: 290px;
+  max-width: 430px;
+  overflow-wrap: anywhere;
+}
+
+.linkCell {
+  max-width: 230px;
+  overflow-wrap: anywhere;
+}
+
+.sm {
+  padding: 6px 9px;
+}
+
+.count {
+  font-size: 13px;
+  color: #66798d;
+}
+
+dialog {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 22px 70px #10243d55;
+  max-width: 610px;
+  width: calc(100% - 24px);
+  padding: 0;
+}
+
+dialog::backdrop {
+  background: #13243d86;
+}
+
+.dlg {
+  padding: 23px;
+}
+
+.field {
+  margin: 14px 0;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.field small {
+  display: block;
+  margin-top: 5px;
+  color: #66798d;
+}
+
+.check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 11px 0;
+  font-size: 14px;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.mini {
+  font-size: 11px;
+  color: #66798d;
+}
+
+.changeItem {
+  padding: 9px 0;
+  border-bottom: 1px solid #ecf0f5;
+  font-size: 13px;
+}
+
+.changeItem:last-child {
+  border: 0;
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.empty {
+  text-align: center;
+  padding: 36px;
+  color: #66798d;
+}
+
+.warnText {
+  color: #a54b1c;
+}
+
+a {
+  color: #1769c6;
+}
+  </style>
+ </head>
+ <body>
+  <header>
+   <h1>
+    お知らせJSON管理ツール
+   </h1>
+   <p>
+    コードを触らずに、ニュースの追加・修正・削除ができます。データはブラウザ内だけで処理します。
+   </p>
+  </header>
+  <main>
+   <section class="panel">
+    <h2>
+     ① news.json を読み込む
+    </h2>
+    <div class="row">
+     <label class="btn primary" for="fileInput">
+      JSONファイルを選択
+     </label>
+     <input accept=".json,application/json" id="fileInput" type="file"/>
+     <span class="count" id="fileStatus">
+      まだ読み込まれていません
+     </span>
+    </div>
+    <div class="banner warning">
+     必ず更新対象の最新版を読み込んでください。別の担当者が同じJSONを更新していた場合、古いファイルから出力すると先祖返りする可能性があります。
+    </div>
+    <div class="banner hidden" id="notice" role="status">
+    </div>
+   </section>
+   <section class="hidden" id="workspace">
+    <section class="panel">
+     <div class="toolbar">
+      <h2 style="margin:0">
+       ② お知らせ一覧
+       <span class="count" id="total">
+       </span>
+      </h2>
+      <div class="row">
+       <button class="btn primary" id="addBtn">
+        ＋ 新規追加
+       </button>
+       <button class="btn" id="undoBtn">
+        変更をすべて取り消す
+       </button>
+      </div>
+     </div>
+     <div class="toolbar" style="margin-top:14px">
+      <input id="search" placeholder="タイトル・URL・掲載日で検索" style="max-width:420px" type="search"/>
+      <span class="muted">
+       現在の並び順のまま出力します。新規追加は先頭に配置。
+      </span>
+     </div>
+     <div class="tableScroll">
+      <table>
+       <thead>
+        <tr>
+         <th>
+          掲載日
+         </th>
+         <th>
+          タイトル
+         </th>
+         <th>
+          リンク先
+         </th>
+         <th>
+          表示設定
+         </th>
+         <th>
+          操作
+         </th>
+        </tr>
+       </thead>
+       <tbody id="tableBody">
+       </tbody>
+      </table>
+     </div>
+    </section>
+    <section class="panel">
+     <h2>
+      ③ 更新内容を確認してダウンロード
+     </h2>
+     <div class="stats" id="stats">
+     </div>
+     <div id="changes" style="margin:12px 0">
+     </div>
+     <div class="banner hidden" id="validation">
+     </div>
+     <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="downloadBtn">
+       更新した news.json をダウンロード
+      </button>
+     </div>
+     <p class="muted">
+      ダウンロードしても公開サーバー上のファイルは更新されません。別途、公開手順に従ってアップロードしてください。出力時は全データをJSON形式で検証します。
+     </p>
+    </section>
+   </section>
+  </main>
+  <dialog id="editor">
+   <form class="dlg" id="editorForm" novalidate="">
+    <h2 id="editorTitle">
+     お知らせを追加
+    </h2>
+    <div class="field">
+     <label for="fDate">
+      掲載日（必須）
+     </label>
+     <input id="fDate" required="" type="date"/>
+     <small>
+      カレンダーから掲載日を選択してください。保存時は 2026/1/5 のように月・日の先頭の 0 を省略します。
+     </small>
+    </div>
+    <div class="field">
+     <label for="fText">
+      お知らせタイトル（必須）
+     </label>
+     <input id="fText" required="" type="text"/>
+    </div>
+    <div class="field">
+     <label for="fLink">
+      リンク先（必須）
+     </label>
+     <input id="fLink" placeholder="/business/information/detail/20261024.html" required="" type="text"/>
+     <small>
+      相対パス（/から始まる形式）または https:// のURL
+     </small>
+    </div>
+    <div class="check">
+     <input id="fNew" type="checkbox"/>
+     <label for="fNew">
+      NEWマークを表示する（label: -new）
+     </label>
+    </div>
+    <div class="check">
+     <input id="fBlank" type="checkbox"/>
+     <label for="fBlank">
+      別タブで開く（target: _blank）
+     </label>
+    </div>
+    <div class="check">
+     <input id="fPdf" type="checkbox"/>
+     <label for="fPdf">
+      PDFリンクとして表示する（class: -pdf）
+     </label>
+    </div>
+    <details>
+     <summary style="cursor:pointer;font-size:13px">
+      詳細設定：補助ラベル（通常は変更不要）
+     </summary>
+     <div class="field">
+      <label for="fLabel02">
+       補助ラベル label02
+      </label>
+      <input id="fLabel02" type="text"/>
+     </div>
+    </details>
+    <div class="banner error hidden" id="formError" role="alert">
+    </div>
+    <div class="formActions">
+     <button class="btn" id="cancelBtn" type="button">
+      キャンセル
+     </button>
+     <button class="btn primary" type="submit">
+      この内容を保存
+     </button>
+    </div>
+   </form>
+  </dialog>
+  <script>
+   (() => {
+  'use strict';
+
+  // ============================================================
+  // 1. 定数・状態管理
+  // ============================================================
+
+  // news.json で利用する7つの項目。
+  // 読み込み時に必須項目の型と、想定外の項目がないことを確認する。
+  const FIELDS = ['date', 'label', 'label02', 'link', 'target', 'class', 'text'];
+
+  // document.getElementById() を短く記述するための補助関数。
+  // 例：$('search') は id="search" の要素を取得する。
+  const $ = id => document.getElementById(id);
+
+  // original：ファイルを読み込んだ時点のデータ（差分比較・変更取り消し用）。
+  // current ：編集途中のデータ（一覧表示・ダウンロード用）。
+  let original = [];
+  let current = [];
+  let fileName = 'news.json';
+
+  // 編集中の配列番号。-1 の場合は「新規追加」を意味する。
+  let editing = -1;
+
+  // JSONで表現できるデータを複製する。配列・オブジェクトの参照を共有しない。
+  const clone = value => JSON.parse(JSON.stringify(value));
+
+  // 値と配列順序を文字列化して比較する（JSON用）。
+  const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // 読み込み結果やエラーメッセージを画面上部に表示する。
+  const showNotice = (message, type = 'good') => {
+    const notice = $('notice');
+    notice.className = 'banner ' + type;
+    notice.textContent = message;
+  };
+
+  // ============================================================
+  // 2. 入力チェック・画面表示用の補助関数
+  // ============================================================
+
+  // YYYY/M/D、YYYY/MM/DD 形式で、実在する日付かどうかを判定する。
+  // 既存JSONの「2026/9/25」などは勝手にゼロ埋めしない。
+  const goodDate = value => {
+    const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(value);
+    if (!match) return false;
+
+    const year = +match[1];
+    const month = +match[2];
+    const day = +match[3];
+    const date = new Date(year, month - 1, day);
+
+    return date.getFullYear() === year
+      && date.getMonth() === month - 1
+      && date.getDate() === day;
+  };
+
+  // 既存JSONの YYYY/M/D または YYYY/MM/DD を日付入力用の YYYY-MM-DD に変換する。
+  function toDateInput(value) {
+    if (!goodDate(value)) return '';
+    const [year, month, day] = value.split('/');
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
+
+  // 日付入力の YYYY-MM-DD を JSON 用の YYYY/M/D に変換する。
+  // 月と日を数値化し、先頭の 0 を取り除く。タイムゾーン変換は行わない。
+  function toJsonDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return '';
+    return `${match[1]}/${Number(match[2])}/${Number(match[3])}`;
+  }
+
+  // リンク先は「/ から始まるサイト内パス」または「https://」を許可。
+  // ※リンクの実在や公開可否を通信で確かめるものではない。
+  const validLink = value =>
+    (value.startsWith('/') && !value.startsWith('//') && !/[\x00-\x1F]/.test(value))
+    || /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(value);
+
+  // 全お知らせをチェックし、エラー文言の配列を返す。
+  // 新規・編集の保存時と、JSONダウンロード前の両方で利用する。
+  function checkAll(items) {
+    const errors = [];
+
+    items.forEach((item, index) => {
+      const rowLabel = `${index + 1}行目`;
+
+      if (!goodDate(item.date)) {
+        errors.push(rowLabel + ': 掲載日が正しくありません');
+      }
+      if (!item.text.trim()) {
+        errors.push(rowLabel + ': タイトルが空です');
+      }
+      if (!validLink(item.link)) {
+        errors.push(rowLabel + ': リンク先の形式が正しくありません');
+      }
+    });
+
+    return errors;
+  }
+
+  // JSONの値をHTMLに埋め込む前にエスケープする。
+  // &, <, >, " などをタグやHTMLとして実行させないための対策。
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[character]));
+  }
+
+  // 将来レコードの識別方法を拡張するときに使えるキー関数。
+  // 現状の差分比較はこの関数を使わず、レコード全体を比較している。
+  function keyOf(item) {
+    return item.link + '\u0000' + item.date + '\u0000' + item.text;
+  }
+
+  // ============================================================
+  // 3. 読み込み時と現在のJSONの差分を取得
+  // ============================================================
+
+  // 同一内容が複数存在しても件数を正しく数えるため Map を利用する。
+  // 編集1件は「変更前の削除1件」と「変更後の追加1件」で表示する。
+  // ※並び替えだけでも hasChanges は true になる。
+  function diff() {
+    const oldRows = original.map(JSON.stringify);
+    const newRows = current.map(JSON.stringify);
+    const oldCount = new Map();
+    const newCount = new Map();
+
+    for (const row of oldRows) {
+      oldCount.set(row, (oldCount.get(row) || 0) + 1);
+    }
+    for (const row of newRows) {
+      newCount.set(row, (newCount.get(row) || 0) + 1);
+    }
+
+    const removed = [];
+    const added = [];
+
+    for (const item of original) {
+      const row = JSON.stringify(item);
+      if ((newCount.get(row) || 0) > 0) {
+        newCount.set(row, newCount.get(row) - 1);
+      } else {
+        removed.push(item);
+      }
+    }
+
+    for (const item of current) {
+      const row = JSON.stringify(item);
+      if ((oldCount.get(row) || 0) > 0) {
+        oldCount.set(row, oldCount.get(row) - 1);
+      } else {
+        added.push(item);
+      }
+    }
+
+    return { removed, added, hasChanges: !equal(original, current) };
+  }
+
+  // ============================================================
+  // 4. 一覧・差分・検証結果を再描画
+  // ============================================================
+
+  // current が更新された後は、この関数を呼べば画面を最新化できる。
+  function render() {
+    const query = $('search').value.trim().toLowerCase();
+
+    // __idx には元の current における配列番号を保持する。
+    // 検索結果を絞っても、編集・削除の対象がずれないようにする。
+    const rows = current
+      .map((item, index) => ({ ...item, __idx: index }))
+      .filter(item => [item.date, item.text, item.link].some(value =>
+        value.toLowerCase().includes(query)
+      ));
+
+    $('total').textContent = `（${current.length}件）`;
+    const tableBody = $('tableBody');
+
+    // 一覧の各行に「編集」「削除」ボタンを付ける。
+    // JSON由来の文字列は必ず escapeHTML() で変換する。
+    tableBody.innerHTML = rows.length
+      ? rows.map(item => `
+          <tr>
+            <td>${escapeHTML(item.date)}</td>
+            <td class="titleCell">${escapeHTML(item.text)}</td>
+            <td class="linkCell">${escapeHTML(item.link)}</td>
+            <td>
+              ${item.label === '-new' ? 'NEW ' : ''}
+              ${item.class === '-pdf' ? 'PDF ' : ''}
+              ${item.target === '_blank' ? '別タブ' : ''}
+            </td>
+            <td>
+              <div class="row">
+                <button class="btn sm" data-action="edit" data-id="${item.__idx}">編集</button>
+                <button class="btn sm danger" data-action="delete" data-id="${item.__idx}">削除</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="5" class="empty">該当データはありません</td></tr>';
+
+    // 読み込み直後の original と現在の current の差分を表示。
+    const changes = diff();
+    $('stats').innerHTML = `
+      <span class="tag">全${current.length}件</span>
+      <span class="tag">差分：追加・変更側 ${changes.added.length}件</span>
+      <span class="tag">削除・変更前側 ${changes.removed.length}件</span>
+    `;
+
+    $('changes').innerHTML = changes.hasChanges
+      ? '<div class="muted">変更内容（編集は変更前と変更後をそれぞれ表示）</div>'
+        + [
+          ...changes.added.map(item =>
+            '<div class="changeItem">＋ ' + escapeHTML(item.date + ' ' + item.text) + '</div>'
+          ),
+          ...changes.removed.map(item =>
+            '<div class="changeItem">－ ' + escapeHTML(item.date + ' ' + item.text) + '</div>'
+          )
+        ].join('')
+      : '<div class="muted">読み込み時から変更はありません。</div>';
+
+    // 不正な入力が残っていたらダウンロードボタンを無効化する。
+    const errors = checkAll(current);
+    const validation = $('validation');
+    validation.className = 'banner ' + (errors.length ? 'error' : 'good');
+    validation.textContent = errors.length
+      ? '入力チェック：' + errors.slice(0, 5).join('／')
+        + (errors.length > 5 ? ` ほか${errors.length - 5}件` : '')
+      : '入力チェック：問題は見つかりませんでした。';
+    $('downloadBtn').disabled = errors.length > 0;
+  }
+
+  // ============================================================
+  // 5. JSONの読み込み
+  // ============================================================
+
+  // ファイル選択時に実行。File API で文字列を取得して JSON.parse する。
+  $('fileInput').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      // UTF-8 BOM がある場合は先頭から取り除いて読み込む。
+      const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+      if (!Array.isArray(parsed)) {
+        throw Error('JSONの最上位が配列ではありません');
+      }
+
+      // 各レコードの7項目が文字列であることを確認する。
+      // データ形式が異なる場合は、編集データに反映せず中止する。
+      for (let index = 0; index < parsed.length; index++) {
+        const item = parsed[index];
+        if (
+          !item || Array.isArray(item) || typeof item !== 'object'
+          || FIELDS.some(field => typeof item[field] !== 'string')
+          || Object.keys(item).some(field => !FIELDS.includes(field))
+        ) {
+          throw Error(`${index + 1}件目の項目が想定形式と異なります。読み込みは中止しました。`);
+        }
+      }
+
+      // 編集途中に別ファイルを読み込む場合は、変更破棄の確認を行う。
+      if (
+        $('workspace').className !== 'hidden'
+        && !equal(current, original)
+        && !confirm('未出力の変更が失われます。新しいファイルを読み込みますか？')
+      ) {
+        return;
+      }
+
+      original = clone(parsed);
+      current = clone(parsed);
+      fileName = file.name;
+
+      $('fileStatus').textContent = `${fileName} ／ ${parsed.length}件読み込み済み`;
+      $('workspace').classList.remove('hidden');
+      $('search').value = '';
+      render();
+      showNotice('読み込みが完了しました。元ファイルは変更されません。');
+    } catch (error) {
+      showNotice('読み込み失敗：' + error.message, 'error');
+    } finally {
+      // 同じファイルを再選択した場合にも change イベントが動くようにする。
+      event.target.value = '';
+    }
+  });
+
+  // ============================================================
+  // 6. お知らせの新規追加・編集・削除
+  // ============================================================
+
+  // 編集ダイアログを開き、対象レコードをフォームに反映する。
+  // index が -1 なら空欄で新規登録を始める。
+  function openEditor(index) {
+    editing = index;
+    const item = index < 0
+      ? { date: '', text: '', link: '', label: '', label02: '', target: '', class: '' }
+      : current[index];
+
+    $('editorTitle').textContent = index < 0 ? '新しいお知らせを追加' : 'お知らせを編集';
+    $('fDate').value = toDateInput(item.date);
+    $('fText').value = item.text;
+    $('fLink').value = item.link;
+    $('fNew').checked = item.label === '-new';
+    $('fBlank').checked = item.target === '_blank';
+    $('fPdf').checked = item.class === '-pdf';
+    $('fLabel02').value = item.label02;
+    $('formError').classList.add('hidden');
+    $('editor').showModal();
+  }
+
+  $('addBtn').onclick = () => openEditor(-1);
+  $('cancelBtn').onclick = () => $('editor').close();
+
+  // 登録フォームの保存操作。ページ遷移を止め、配列 current を更新する。
+  $('editorForm').onsubmit = event => {
+    event.preventDefault();
+
+    // チェックボックスは既存JSONが使う文字列に変換する。
+    const item = {
+      date: toJsonDate($('fDate').value),
+      label: $('fNew').checked ? '-new' : '',
+      label02: $('fLabel02').value,
+      target: $('fBlank').checked ? '_blank' : '',
+      class: $('fPdf').checked ? '-pdf' : '',
+      link: $('fLink').value.trim(),
+      text: $('fText').value.trim()
+    };
+
+    const errors = checkAll([item]);
+    if (errors.length) {
+      $('formError').classList.remove('hidden');
+      $('formError').textContent = errors.join('／');
+      return;
+    }
+
+    // 新規は先頭に挿入。編集は元の配列位置のデータを置き換える。
+    if (editing < 0) {
+      current.unshift(item);
+    } else {
+      current[editing] = item;
+    }
+
+    $('editor').close();
+    render();
+  };
+
+  // 一覧内の編集・削除ボタンをイベント委譲でまとめて処理する。
+  $('tableBody').onclick = event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+
+    const index = Number(button.dataset.id);
+    if (button.dataset.action === 'edit') {
+      openEditor(index);
+    } else if (confirm(`「${current[index].text}」を削除しますか？`)) {
+      current.splice(index, 1);
+      render();
+    }
+  };
+
+  // 検索欄に入力するたびに、一覧表示だけを絞り込む。
+  $('search').oninput = render;
+
+  // 変更を破棄して、読み込み時点の original に戻す。
+  $('undoBtn').onclick = () => {
+    if (!equal(current, original) && !confirm('すべての変更を取り消しますか？')) {
+      return;
+    }
+    current = clone(original);
+    render();
+  };
+
+  // ============================================================
+  // 7. JSONファイルのダウンロード
+  // ============================================================
+
+  // JSの配列をJSON文字列に戻し、Blob + 一時URLからダウンロードする。
+  // 元ファイルの改行や空白は整形されるが、フィールド値はそのまま出力する。
+  function saveFile(data, name) {
+    const blob = new Blob(
+      [JSON.stringify(data, null, 2) + '\n'],
+      { type: 'application/json;charset=utf-8' }
+    );
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    // ブラウザ側のメモリに残る一時URLを後で解放する。
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // 最終チェック後、現在の current を元ファイル名でダウンロード。
+  // ダウンロードだけでは本番・テストサーバーのファイルは更新されない。
+  $('downloadBtn').onclick = () => {
+    const errors = checkAll(current);
+    if (errors.length) {
+      alert(errors.join('\n'));
+      return;
+    }
+
+    if (!confirm(`ニュース ${current.length} 件のJSONをダウンロードします。よろしいですか？`)) {
+      return;
+    }
+    saveFile(current, fileName);
+  };
+})();
+  </script>
+ </body>
+</html>
+
