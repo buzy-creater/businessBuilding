@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Business お知らせページ作成ツール</title>
+  <style>
+    :root { --ink:#142035;--muted:#61738b;--line:#dbe4ef;--bg:#f3f6fb;--primary:#3657dc;--primary-dark:#253fb3;--light:#eef2ff;--green:#167251;--red:#ad3443;--radius:15px; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+    button,input,textarea,select{font:inherit} button{cursor:pointer} button:disabled{cursor:not-allowed;opacity:.5} a{color:var(--primary)}
+    .app-header{background:#101c36;color:white;border-bottom:1px solid #202e49;padding:22px max(24px,calc((100vw - 1540px)/2));display:flex;justify-content:space-between;gap:20px;align-items:center}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:#9db3f7}.app-header h1{margin:3px 0 2px;font-size:24px;letter-spacing:.015em;line-height:1.4}.app-header p{margin:0;color:#c1cbe0;font-size:12px}
+    .header-chip{border:1px solid #526688;border-radius:50px;white-space:nowrap;padding:8px 13px;color:#d8e4ff;font-size:12px}
+    .layout{max-width:1360px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(540px,1.45fr) minmax(340px,.72fr);gap:24px;align-items:start}
+    .editor,.viewer{min-width:0}.panel{background:white;border:1px solid var(--line);border-radius:19px;box-shadow:0 12px 36px rgba(25,48,89,.045);margin-bottom:20px;overflow:hidden}
+    .panel-top{padding:19px 24px 13px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:1px solid #edf1f6}.panel-top h2{font-size:18px;line-height:1.4;margin:3px 0 3px}.panel-top p{margin:2px 0;color:var(--muted);font-size:12px}.step{color:var(--primary);font-size:11px;font-weight:800;letter-spacing:.11em}
+    /* ページ基本情報：初期状態は折りたたみ。summaryはキーボードでも開閉可能 */
+    .basic-accordion > .basic-summary{cursor:pointer;list-style:none;align-items:center;user-select:none;border-bottom:0}
+    .basic-accordion > .basic-summary::-webkit-details-marker{display:none}
+    .basic-accordion > .basic-summary::after{content:"";width:10px;height:10px;flex:none;border-right:2px solid #607493;border-bottom:2px solid #607493;transform:rotate(45deg);transition:transform .15s;margin-right:5px}
+    .basic-accordion[open] > .basic-summary::after{transform:rotate(225deg)}
+    .basic-accordion[open] > .basic-summary{border-bottom:1px solid #edf1f6}
+    .basic-accordion > .basic-summary:hover{background:#f8faff}
+    .basic-accordion > .basic-summary:focus-visible{outline:3px solid #3657dc80;outline-offset:-3px}
+    .panel-content{padding:22px 24px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:block;min-width:0;margin-bottom:16px}.field:last-child{margin-bottom:0}.field-label{display:block;font-size:13px;font-weight:750;margin:0 0 7px}.required{font-size:10px;background:#fff0f0;color:#a93042;border-radius:4px;padding:2px 5px;margin-left:5px}
+    .input,.textarea,.select{display:block;width:100%;padding:11px 12px;border:1px solid #ccd7e6;border-radius:10px;background:#fff;color:#1e2a40;outline:0;transition:box-shadow .15s,border-color .15s}.input:focus,.textarea:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 3px #3657dc19}.textarea{min-height:104px;resize:vertical;line-height:1.7}.hint{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.filename-row{display:flex;align-items:stretch}.filename-row .input{border-radius:10px 0 0 10px}.suffix{display:flex;align-items:center;padding:0 15px;background:#f0f4fa;border:1px solid #ccd7e6;border-left:none;border-radius:0 10px 10px 0;font-weight:800;color:#516076}
+    .checkbox-line{display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px}.checkbox-line input{margin-top:4px;accent-color:var(--primary);width:16px;height:16px;flex-shrink:0}
+    .link-option-checks{display:grid;gap:12px;margin:0 0 16px;padding:13px 15px;border:1px solid #e2e8f2;border-radius:10px;background:#fbfcff}
+    .block-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:20px 24px 4px}.block-actions .select{flex:1;min-width:160px;height:46px;padding:10px 12px;font-size:15px;font-weight:750;line-height:1.5}.block-actions #addBlock{height:46px;padding:10px 14px;font-size:15px;white-space:nowrap}.btn{border:1px solid #cbd6e4;background:white;color:#34445e;border-radius:10px;padding:10px 14px;font-weight:750;line-height:1.5;transition:background .15s}.btn:hover:not(:disabled){background:#f0f4fd}.btn-primary{background:var(--primary);color:white;border-color:var(--primary)}.btn-primary:hover:not(:disabled){background:var(--primary-dark)}.btn-success{background:#176c4f;border-color:#176c4f;color:white}.btn-success:hover:not(:disabled){background:#0e553d}.btn-ghost{background:#f5f7fb;border-color:#e4eaf2}.btn-small{font-size:11px;padding:6px 9px;border-radius:8px}.btn-danger{color:var(--red);border-color:#f2ccd0;background:#fff8f8}.btn-full{width:100%}
+    .margin-settings{margin:18px 0 0;padding:15px 14px 14px;border:1px solid #dde5ef;border-radius:11px;background:#f8faff}
+    .margin-settings legend{padding:0 7px;font-size:13px;font-weight:750;color:#34445e}
+    .margin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+    .margin-field{display:block;min-width:0}.margin-field .field-label{font-size:12px;margin-bottom:5px}.margin-field .select{padding:9px 7px;font-size:13px}
+    .margin-settings .hint{margin-top:9px}
+    .block-list{padding:15px 24px 22px;display:grid;gap:11px}.block{border:1px solid #dce5ee;border-radius:12px;background:#fff;overflow:hidden}.block.open{border-color:#b2c3f8;box-shadow:0 0 0 2px #3657dc0d}.block.drag-over{outline:2px dashed #6080ef;background:#f0f4ff}.block-head{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#fbfcfe}.drag-handle{color:#97a5b9;cursor:grab;font-size:17px;user-select:none}.block-toggle{min-width:0;flex:1;border:0;background:none;color:#243149;text-align:left;display:flex;align-items:center;gap:9px;padding:0}.block-toggle:focus-visible{outline:2px solid var(--primary);border-radius:5px}.block-chevron{font-size:12px;color:#788aa4;transition:transform .15s}.block.open .block-chevron{transform:rotate(90deg)}.block-num{background:#e9edff;color:#415bd1;border-radius:6px;font-weight:800;min-width:25px;text-align:center;padding:2px 4px;font-size:11px}.block-title{font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.block-tools{display:flex;gap:4px}.block-fields{padding:18px 15px 17px;border-top:1px solid #e7edf5;background:#fff}.block-fields[hidden]{display:none}.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+    .viewer{position:sticky;top:15px}.preview-shell{padding:18px}.preview-toolbar{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:12px}.pill{font-size:11px;background:#eef3fc;border-radius:30px;padding:6px 10px;font-weight:700;color:#50617b}
+    .preview-toolbar{margin-bottom:0}.preview-toolbar .btn{width:100%;padding:13px 16px}
+    .message{margin-top:12px;padding:11px 13px;border-radius:9px;background:#eff5ff;color:#31518d;font-size:12px;font-weight:650;white-space:pre-line}.message.error{background:#fff0f1;color:#9b2939}.message.success{background:#eaf7f0;color:#116c46}.message:empty{display:none}
+    .save-panel{padding:21px 23px 24px;background:#fff}.save-panel h3{font-size:17px;margin:0 0 8px}.save-panel p{color:var(--muted);font-size:12px;margin:0 0 13px}.save-panel .checkbox-line{border:1px solid #dce5ef;padding:13px;border-radius:10px;margin-bottom:12px}.save-panel .checkbox-line.inactive{background:#fafbfe;color:#7c8797}.secondary-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.secondary-actions .btn{flex:1}
+    .tip{padding:14px 17px;background:#e9f0ff;border:1px solid #d5e1ff;color:#465e91;border-radius:12px;font-size:12px;line-height:1.75}.tip strong{color:#284aa3}.footer{padding:10px 24px 26px;color:#7a889b;font-size:11px;text-align:center}
+    @media(max-width:640px){.margin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:1130px){.layout{grid-template-columns:1fr;max-width:900px}.viewer{position:static}}@media(max-width:640px){.layout{padding:13px;display:block}.app-header{padding:16px}.app-header h1{font-size:19px}.header-chip{display:none}.field-grid{grid-template-columns:1fr;gap:0}.panel-top,.panel-content{padding-left:16px;padding-right:16px}.block-list{padding-left:15px;padding-right:15px}.block-actions{padding-left:15px;padding-right:15px}.block-tools .btn{padding:5px}.viewer{margin-top:15px}}
+  </style>
+</head>
+<body>
+<header class="app-header">
+  <div><div class="eyebrow">LOCAL PAGE GENERATOR</div><h1>Business お知らせページ作成ツール</h1><p>入力 → 別タブでプレビュー確認 → HTML保存。コードを編集せずにページを作成できます。</p></div>
+  <span class="header-chip">ローカルで動作・拡張機能不要</span>
+</header>
+<main class="layout">
+  <div class="editor">
+    <details class="panel basic-accordion" id="basicAccordion" aria-labelledby="basic-heading">
+      <summary class="panel-top basic-summary"><div><div class="step">STEP 01 / 必須設定</div><h2 id="basic-heading">ページ基本情報</h2><p>ページタイトルなどの共通情報を入力します。</p></div></summary>
+      <div class="panel-content">
+        <div class="field-grid">
+          <label class="field"><span class="field-label">ファイル名 <span class="required">必須</span></span><div class="filename-row"><input class="input" id="fileName" autocomplete="off" spellcheck="false" placeholder="例：20261028" maxlength="90"><span class="suffix">.html</span></div><span class="hint">半角英数字・ハイフン・アンダースコアのみ。拡張子は自動付与します。</span></label>
+          <label class="field"><span class="field-label">掲載日 <span class="required">必須</span></span><input class="input" type="date" id="publishDate"><span class="hint">ページ見出しの上に表示する日付です。</span></label>
+        </div>
+        <label class="field"><span class="field-label">ページタイトル <span class="required">必須</span></span><input class="input" id="pageTitle" placeholder="例：システムメンテナンスのお知らせ"><span class="hint">画面の見出し・パンくず・ブラウザーのタイトル・OGPに反映します。</span></label>
+        <label class="field"><span class="field-label">ページ説明（任意）</span><textarea class="textarea" id="description" rows="2" style="min-height:84px" placeholder="省略時は元のページの説明文を使用します"></textarea></label>
+        <div class="tip">公開URL・canonical・og:url は <strong>https://www.aeon.co.jp/business/information/detail/（ファイル名）.html</strong> から自動作成します。実際の配置先が異なる場合は運用前に調整してください。</div>
+      </div>
+    </details>
+    <details class="panel basic-accordion" id="blocksAccordion" aria-labelledby="blocks-heading">
+      <summary class="panel-top basic-summary"><div><div class="step">STEP 02 / 本文の入稿</div><h2 id="blocks-heading">本文・ページ構成</h2><p>必要なパーツを追加。開閉、複製、上下移動、ドラッグ移動できます。</p></div></summary>
+      <div class="block-actions"><select class="select" id="blockType" aria-label="追加するパーツ"><option value="paragraph">段落テキスト</option><option value="heading">見出し</option><option value="link">リンク</option><option value="image">画像</option><option value="list">箇条書き</option><option value="section">新しい本文セクション</option><option value="custom">フリーHTML</option></select><button type="button" class="btn btn-primary" id="addBlock">＋ パーツを追加</button></div>
+      <div class="block-list" id="blockList"></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 24px 22px"><button class="btn btn-ghost btn-small" id="loadExample">添付business.htmlのサンプルを読み込む</button><button class="btn btn-danger btn-small" id="clearAll">入力内容をすべて初期化</button></div>
+    </details>
+  </div>
+  <aside class="viewer">
+    <section class="panel" aria-labelledby="preview-heading">
+      <div class="panel-top"><div><div class="step">STEP 03 / 確認</div><h2 id="preview-heading">ページプレビュー</h2></div><span class="pill" id="previewState">未プレビュー</span></div>
+      <div class="preview-shell">
+        <div class="preview-toolbar"><button type="button" class="btn btn-primary" id="previewButton">↗ 別タブでプレビューを開く</button></div>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="panel save-panel"><div class="step">STEP 04 / HTML生成</div><h3>別タブのプレビュー確認後に保存</h3><p>保存されるHTMLでは、元ページのルート相対パス <code>/business/...</code> を維持します。プレビュー用の絶対パスには書き換えません。</p><label class="checkbox-line inactive" id="confirmationLabel"><input type="checkbox" id="confirmed" disabled><span>プレビューを確認し、タイトル・日付・本文・リンク先に問題がないことを確認しました</span></label><button type="button" id="downloadButton" class="btn btn-success btn-full" disabled>HTMLファイルをダウンロード</button><div class="secondary-actions"><button class="btn btn-ghost" id="saveDraft">入稿データをJSONで保存</button><button class="btn btn-ghost" id="loadDraft">JSONから復元</button><input type="file" id="draftInput" accept=".json,application/json" hidden></div><p class="hint">入力内容は、このブラウザー内にも自動保存されます（ブラウザー設定によって保存されない場合があります）。別PCへ移す場合はJSONを保存してください。</p></section>
+    <div class="tip">このツール自体は外部ライブラリ不要の単一HTMLファイルです。<strong>実サイトの見た目</strong> は配信先のCSSに依存するため、公開前にテスト環境でも最終確認してください。</div>
+  </aside>
+</main><div class="footer">Business お知らせページ作成ツール · ローカル編集用</div>
+
+<!-- 添付business.htmlのひな型をそのまま保持。公開時のサイト共通タグ・構成を維持するために利用します。 -->
+<textarea id="sourceTemplate" hidden>
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      システムメンテナンスのお知らせ(実施延期)
+      ｜イオンカード　暮らしのマネーサイト
+    </title>
+    <meta
+      name="description"
+      content="イオンカード 暮らしのマネーサイト「最新情報のお知らせ詳細情報」です。"
+    />
+    <meta
+      name="keywords"
+      content="店頭加盟店サービス,クレジットカード決済,オンライン決済,販促サポート,銀聯決済,クレジットカード,イオンカード,イオンクレジットサービス,イオンフィナンシャルサービス,暮らしのマネーサイト,加盟店向けサービス"
+    />
+    <meta
+      property="og:title"
+      content="システムメンテナンスのお知らせ(実施延期) ｜イオンカード　暮らしのマネーサイト"
+    />
+    <meta property="og:site_name" content="イオンカード 暮らしのマネーサイト" />
+    <meta
+      property="og:description"
+      content="イオンカード 暮らしのマネーサイト「最新情報のお知らせ詳細情報」です。"
+    />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:url"
+      content="https://www.aeon.co.jp/business/information/detail/20261028.html"
+    />
+    <meta
+      property="og:image"
+      content="https://www.aeon.co.jp/-/media/AeonCard/campaign/lp/images/aeoncardwaon_1040x1040_200901.jpg"
+    />
+    <link rel="stylesheet" href="/business/css/style.css" />
+    <script src="/business/js/jquery-3.6.0.min.js"></script>
+    <script src="/business/js/main.js"></script>
+    <!-- Google Tag Manager -->
+    <script>
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || [];
+        w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s),
+          dl = l != 'dataLayer' ? '&l=' + l : '';
+        j.async = true;
+        j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+        f.parentNode.insertBefore(j, f);
+      })(window, document, 'script', 'dataLayer', 'GTM-PPTTVSH');
+    </script>
+    <!-- End Google Tag Manager -->
+    <link
+      rel="canonical"
+      href="https://www.aeon.co.jp/business/information/detail/20261028.html"
+    />
+    <link rel="icon" href="/business/favicon.ico" />
+  </head>
+  <body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript
+      ><iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-PPTTVSH"
+        height="0"
+        width="0"
+        style="display: none; visibility: hidden"
+      ></iframe
+    ></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header id="header01" class="c-header"></header>
+    <main>
+      <!-- side navi -->
+      <div id="sideNavi" class="c-side"></div>
+      <div class="c-breadcrumb">
+        <ul class="c-breadcrumb-inner">
+          <li class="c-breadcrumb-item">
+            <a class="c-breadcrumb-link" href="/business/">TOP</a
+            >&nbsp;&nbsp;&gt;
+          </li>
+          <li class="c-breadcrumb-item">
+            <a class="c-breadcrumb-link" href="/business/information/">お知らせ</a>&nbsp;&nbsp;&gt;
+          </li>
+          <li class="c-breadcrumb-item">
+            <p class="c-breadcrumb-link">
+              システムメンテナンスのお知らせ(実施延期)
+            </p>
+          </li>
+        </ul>
+      </div>
+      <section class="p-parts__ttlArea">
+        <div class="p-parts__ttlArea-inner u-block">
+          <div class="c-news-date -new">2026/10/28</div>
+          <h1 class="p-parts__ttlFull">
+            システムメンテナンスのお知らせ(実施延期)
+          </h1>
+        </div>
+      </section>
+      <section class="p-news -content">
+        <div class="p-parts__inner u-pt0">
+          <div class="p-parts__content u-mt0 u-mb0">
+            <p class="p-parts__txt">
+              平素より暮らしのマネーサイト（加盟店さま向けサービスページ）をご利用いただきありがとうございます。
+            </p>
+            <p class="p-parts__txt u-mt30 u-mb10">
+              10/22に掲載したシステムメンテナンス(10/29実施予定)につきまして、弊社都合により延期とさせていただきます。実施日時が決まりましたら改めてご案内いたします。
+            </p>
+            <p class="p-parts__txt u-mt30 u-mb10">
+              ご迷惑をおかけいたしますが、何卒ご理解いただきますようよろしくお願いいたします。
+            </p>
+            <div class="p-top__link">
+              <a href="/business/information/" class="p-top__link-btn">お知らせ一覧に戻る</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="p-news">
+        <div class="p-parts__inner">
+          <div class="p-parts__content u-mt0 u-mb0">
+            <h2 class="p-parts__lead">その他のお知らせ</h2>
+            <div id="news-index"></div>
+          </div>
+        </div>
+      </section>
+      <!-- pre footer -->
+      <div id="aboveFooter"></div>
+      <!-- back to top -->
+      <p class="c-btn-top">
+        <a href="#"><img src="/business/img/common/ico-top.png" alt="" width="60" height="60"/></a>
+      </p>
+    </main>
+    <footer class="c-footer"></footer>
+    <script type="text/javascript" src="/business/js/news.js"></script></body>
+</html>
+</textarea>
+<script>
+'use strict';
+/*
+ * ページのデータは state.page（基本情報）と state.blocks（本文パーツ）にまとめています。
+ * buildProductionHtml() は、添付された business.html の DOM を書き換える方式です。
+ * buildPreviewHtml() は公開用HTMLを複製し、プレビュー時だけURLを絶対URLにします。
+ * プレビュー専用HTMLとは postMessage で連携。プレビューOK -> 確認チェック -> .html保存。
+ */
+const SITE_ORIGIN = 'https://www.aeon.co.jp';
+const DETAIL_BASE = SITE_ORIGIN + '/business/information/detail/';
+const STORAGE_KEY = 'aeonBusinessPageGeneratorV1';
+const PREVIEW_FILE = 'aeon_business_preview.html';
+const PREVIEW_CHANNEL = 'aeon-business-page-preview-v1';
+const DEFAULT_DESCRIPTION = 'イオンカード 暮らしのマネーサイト「最新情報のお知らせ詳細情報」です。';
+const MARGIN_DIRECTIONS = [
+  ['marginTop','mt','上'],['marginBottom','mb','下'],
+  ['marginLeft','ml','左'],['marginRight','mr','右']
+];
+const MARGIN_OPTIONS = [['','指定なし'],...Array.from({length:21},(_,i)=>[String(i*5),`${i*5}px`])];
+const BLOCK_LABELS = {paragraph:'段落テキスト',heading:'見出し',link:'リンク',image:'画像',list:'箇条書き',section:'新しい本文セクション',custom:'フリーHTML'};
+const $ = id => document.getElementById(id);
+const baseSource = $('sourceTemplate').value.trim();
+let state = newState();
+let previewHtml = '';
+let previewSignature = '';
+let previewWindow = null;
+let draggingId = '';
+
+function makeId(){return 'block-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,9)}
+function createBlock(type){
+  const common = {id:makeId(),type,name:'',marginTop:'',marginBottom:'',marginLeft:'',marginRight:''};
+  if(type === 'paragraph') return {...common,text:''};
+  if(type === 'heading') return {...common,level:'h2',text:''};
+  if(type === 'link') return {...common,text:'',url:'',newTab:false,pdfLink:false,kind:'text'};
+  if(type === 'image') return {...common,url:'',alt:'',caption:''};
+  if(type === 'list') return {...common,text:''};
+  if(type === 'section') return {...common,text:''};
+  if(type === 'custom') return {...common,html:''};
+  return null;
+}
+function newState(){return {page:{fileName:'',title:'',date:'',description:''},blocks:[createBlock('paragraph')]}}
+function escapeHtml(value=''){return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+// 段落・箇条書きのインライン装飾は span とその class 属性だけ許可。
+// それ以外のHTMLタグ・属性は文字として出力し、任意のタグを実行しない。
+function inlineSpanHtml(value='',newlinesToBr=false){
+  const raw=String(value);
+  const pattern=/<\/?span\b[^>]*>/gi;
+  const escapeText=text=>{
+    const escaped=escapeHtml(text);
+    return newlinesToBr ? escaped.replace(/\r?\n/g,'<br>') : escaped;
+  };
+  let result='',cursor=0,depth=0,match;
+  while((match=pattern.exec(raw))!==null){
+    result+=escapeText(raw.slice(cursor,match.index));
+    const token=match[0];
+    if(/^<\/span\s*>$/i.test(token)){
+      if(depth>0){result+='</span>';depth--}
+      else result+=escapeHtml(token);
+    }else{
+      const opening=token.match(/^<span(?:\s+class\s*=\s*(?:"([^"]*)"|'([^']*)'))?\s*>$/i);
+      if(opening){
+        const names=(opening[1]??opening[2]??'').trim();
+        const validNames=!names || names.split(/\s+/).every(name=>/^[A-Za-z0-9_-]+$/.test(name));
+        if(validNames){
+          result+='<span'+(names?' class="'+escapeHtml(names.replace(/\s+/g,' '))+'"':'')+'>';
+          depth++;
+        }else result+=escapeHtml(token);
+      }else result+=escapeHtml(token);
+    }
+    cursor=pattern.lastIndex;
+  }
+  result+=escapeText(raw.slice(cursor));
+  // 閉じタグ忘れ時も、後続パーツを巻き込まないように補完。
+  return result+'</span>'.repeat(depth);
+}
+function toLines(value=''){return inlineSpanHtml(value,true)}
+function fileBase(){return state.page.fileName.trim().replace(/\.html$/i,'')}
+function fileName(){return fileBase()+'.html'}
+function signature(){return JSON.stringify(state)}
+function getCanonical(){return DETAIL_BASE + encodeURIComponent(fileName())}
+function field(label,control,description=''){return `<label class="field"><span class="field-label">${label}</span>${control}${description?`<span class="hint">${description}</span>`:''}</label>`}
+function input(fieldName,value,placeholder=''){return `<input class="input" data-field="${fieldName}" value="${escapeHtml(value||'')}" placeholder="${escapeHtml(placeholder)}">`}
+function textarea(fieldName,value,placeholder='',rows=4){return `<textarea class="textarea" rows="${rows}" data-field="${fieldName}" placeholder="${escapeHtml(placeholder)}">${escapeHtml(value||'')}</textarea>`}
+function choice(fieldName,options,value){return `<select class="select" data-field="${fieldName}">${options.map(x=>`<option value="${x[0]}" ${x[0]===value?'selected':''}>${x[1]}</option>`).join('')}</select>`}
+function bool(fieldName,value,label){return `<label class="checkbox-line"><input type="checkbox" data-field="${fieldName}" ${value?'checked':''}><span>${label}</span></label>`}
+function normalizedMargin(value){
+  const raw=String(value ?? '');
+  return /^(?:0|[1-9]\d?|100)$/.test(raw) && Number(raw)%5===0 ? raw : '';
+}
+function marginClassList(block,defaults={}){
+  return MARGIN_DIRECTIONS.map(([key,prefix])=>{
+    const chosen=normalizedMargin(block[key]);
+    if(chosen!=='')return `u-${prefix}${chosen}`;
+    return defaults[key] || '';
+  }).filter(Boolean).join(' ');
+}
+function classAttribute(base,margin){return `class="${[base,margin].filter(Boolean).join(' ')}"`}
+function marginControls(block){
+  const controls=MARGIN_DIRECTIONS.map(([key,,label])=>
+    `<label class="margin-field"><span class="field-label">${label}</span>${choice(key,MARGIN_OPTIONS,normalizedMargin(block[key]))}</label>`
+  ).join('');
+  return `<fieldset class="margin-settings"><legend>余白（margin）</legend><div class="margin-grid">${controls}</div><p class="hint">0〜100pxを5px刻みで指定できます。「指定なし」は余白クラスを追加しません。</p></fieldset>`;
+}
+function getBlockFields(block){
+  let html = field('管理名（任意）',input('name',block.name,'例：冒頭文、注意事項'));
+  if(block.type==='paragraph') html+=field('本文',textarea('text',block.text,'例：重要な<span class="c-emphasis">お知らせ</span>です。',6),'本文中に &lt;span&gt; または &lt;span class=&quot;クラス名&quot;&gt; が使えます。空行で段落分割、通常の改行は &lt;br&gt; になります。');
+  if(block.type==='heading') html+=field('見出しレベル',choice('level',[['h2','h2（p-top__lead）'],['h3','h3（p-parts__heading03）'],['h4','h4（p-parts__heading04）']],block.level))+field('見出しテキスト',input('text',block.text,'例：ご利用にあたって'));
+  if(block.type==='link') html+=field('リンク文字列',input('text',block.text,'例：詳細はこちら'))+field('リンク先URL',input('url',block.url,'https://... または /business/...'))+field('表示形式',choice('kind',[['text','本文内のテキストリンク'],['button','ボタンリンク']],block.kind))+`<div class="link-option-checks">${bool('newTab',block.newTab,'別タブで開く（-new / target="_blank"）')}${bool('pdfLink',block.pdfLink,'PDFリンク（-pdf クラスを付ける）')}</div>`;
+  if(block.type==='image') html+=field('画像URL',input('url',block.url,'/business/img/... または https://...'))+field('代替テキスト（alt）',input('alt',block.alt,'画像の内容を説明'))+field('画像キャプション（任意）',input('caption',block.caption,'画像についての説明'));
+  if(block.type==='list') html+=field('リスト項目',textarea('text',block.text,'1行目\n2行目\n3行目',5),'1行につき1項目。各行の中で &lt;span&gt; または &lt;span class=&quot;クラス名&quot;&gt; が使えます。');
+  if(block.type==='section') html+=field('新しいセクションの先頭見出し（任意）',input('text',block.text,'例：注意事項'),'これ以降のパーツが別の p-news -content セクションに入ります。');
+  if(block.type==='custom') html+=field('任意のHTML',textarea('html',block.html,'<div class="...">...</div>',7),'入力したHTMLは変換せず出力されます。信頼できるHTMLだけ入力してください。');
+  return html + marginControls(block);
+}
+function renderBlocks(openId=''){
+  const root=$('blockList');root.replaceChildren();
+  if(!state.blocks.length){root.innerHTML='<div class="empty">本文パーツがありません。上のメニューから追加してください。</div>';return}
+  state.blocks.forEach((block,index)=>{
+    const el=document.createElement('article');el.className='block'+(block.id===openId?' open':'');el.dataset.id=block.id;el.draggable=true;
+    const label=block.name.trim() ? ` / ${block.name.trim()}` : (block.type==='paragraph' && block.text ? ` / ${block.text.trim().slice(0,15)}` : '');
+    el.innerHTML=`<div class="block-head"><span class="drag-handle" title="ドラッグで移動">⠿</span><button class="block-toggle" type="button" data-action="toggle" aria-expanded="${block.id===openId}"><span class="block-chevron">▶</span><span class="block-num">${index+1}</span><span class="block-title">${BLOCK_LABELS[block.type]}${escapeHtml(label)}</span></button><div class="block-tools"><button type="button" class="btn btn-small" data-action="up" title="上へ移動" aria-label="上へ移動">↑</button><button type="button" class="btn btn-small" data-action="down" title="下へ移動" aria-label="下へ移動">↓</button><button type="button" class="btn btn-small" data-action="duplicate" title="複製" aria-label="複製">複製</button><button type="button" class="btn btn-small btn-danger" data-action="delete" title="削除" aria-label="削除">削除</button></div></div><div class="block-fields" ${block.id===openId?'':'hidden'}>${getBlockFields(block)}</div>`;
+    root.append(el);
+  });
+}
+function updateTitleBadge(block,el){
+  const n=state.blocks.indexOf(block)+1;
+  const label=block.name.trim() ? ` / ${block.name.trim()}` : (block.type==='paragraph' && block.text ? ` / ${block.text.trim().slice(0,15)}` : '');
+  el.querySelector('.block-title').textContent=BLOCK_LABELS[block.type]+label;
+  el.querySelector('.block-num').textContent=n;
+}
+function isSafeUrl(url,allowMail=true){
+  const u=String(url||'').trim();if(!u)return false;
+  if(/[\x00-\x1f\x7f]/.test(u))return false;
+  if(/^\/\//.test(u)) return true;
+  if(u.startsWith('#') || u.startsWith('/') || u.startsWith('./') || u.startsWith('../')) return true;
+  if(/^https?:\/\//i.test(u))return true;
+  if(allowMail && /^(mailto:|tel:)/i.test(u))return true;
+  return !/^[a-z][\w+.-]*:/i.test(u) && !/^[\s\\]/.test(u);
+}
+function blockMarkup(block){
+  const margins=marginClassList(block);
+  if(block.type==='paragraph'){
+    const parts=String(block.text||'').trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
+    return parts.map((part,index)=>{
+      // 空行で分割した場合も自動余白は追加しない。
+      // ユーザーが指定した上下の余白は最初／最後のpのみに適用。
+      const boundaries={
+        ...block,
+        marginTop:index===0 ? block.marginTop : '',
+        marginBottom:index===parts.length-1 ? block.marginBottom : ''
+      };
+      return `<p ${classAttribute('p-parts__txt',marginClassList(boundaries))}>${toLines(part.trim())}</p>`;
+    }).join('\n');
+  }
+  if(block.type==='heading'){
+    if(!block.text.trim())return '';
+    const headingClasses={h2:'p-top__lead',h3:'p-parts__heading03',h4:'p-parts__heading04'};
+    const level=Object.prototype.hasOwnProperty.call(headingClasses,block.level)?block.level:'h2';
+    return `<${level} ${classAttribute(headingClasses[level],margins)}>${escapeHtml(block.text.trim())}</${level}>`;
+  }
+  if(block.type==='link'){
+    if(!block.url.trim() || !isSafeUrl(block.url))return '';
+    // -new（別タブ）と -pdf（PDF）は互いに独立した選択項目。
+    const attrs=block.newTab?' target="_blank" rel="noopener noreferrer"':'';
+    const linkText=escapeHtml(block.text.trim()||block.url.trim());
+    const modifiers=[block.newTab?'-new':'',block.pdfLink?'-pdf':''].filter(Boolean).join(' ');
+    const button=block.kind==='button';
+    const anchorClass=[button?'p-top__link-btn':'c-txt-link',modifiers].filter(Boolean).join(' ');
+    const anchor=`<a href="${escapeHtml(block.url.trim())}" class="${anchorClass}"${attrs}>${linkText}</a>`;
+    return button?`<div ${classAttribute('p-top__link',margins)}>${anchor}</div>`:`<p ${classAttribute('p-parts__txt',margins)}>${anchor}</p>`;
+  }
+  if(block.type==='image'){
+    if(!block.url.trim() || !isSafeUrl(block.url,false))return '';
+    const img=`<img src="${escapeHtml(block.url.trim())}" alt="${escapeHtml(block.alt||'')}">`;
+    return block.caption.trim()?`<figure${margins?` class="${margins}"`:''}>${img}<figcaption class="p-parts__txt">${escapeHtml(block.caption.trim())}</figcaption></figure>`:`<div${margins?` class="${margins}"`:''}>${img}</div>`;
+  }
+  if(block.type==='list'){
+    const items=(block.text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    return items.length?`<ul ${classAttribute('p-parts__bullet-list',margins)}>${items.map(x=>`<li>${inlineSpanHtml(x)}</li>`).join('')}</ul>`:'';
+  }
+  if(block.type==='custom'){
+    // 指定がない場合は入力HTMLをそのまま出力。指定時のみ余白用ラッパーを追加。
+    return margins?`<div class="${margins}">${block.html||''}</div>`:block.html||'';
+  }
+  return '';
+}
+function htmlFromBlocks(){
+  // セクションパーツの余白は、生成される新しいsection要素に付与します。
+  const sections=[{parts:[],margin:''}];
+  for(const block of state.blocks){
+    if(block.type==='section'){
+      const opening=block.text.trim()?`<h2 class="p-parts__lead">${escapeHtml(block.text.trim())}</h2>`:'';
+      sections.push({parts:opening?[opening]:[],margin:marginClassList(block)});
+    }else{
+      const html=blockMarkup(block);if(html)sections[sections.length-1].parts.push(html);
+    }
+  }
+  return sections.map(s=>({html:s.parts.join('\n'),margin:s.margin}));
+}
+function applyMeta(doc,selector,value){const element=doc.querySelector(selector);if(element)element.setAttribute('content',value)}
+function buildProductionHtml(){
+  // 元の business.html を構文解析し、必要な部分だけ置き換えます。
+  const doc=new DOMParser().parseFromString(baseSource,'text/html');
+  const page=state.page;
+  const fullTitle=page.title.trim()+' ｜イオンカード　暮らしのマネーサイト';
+  doc.title=fullTitle;
+  applyMeta(doc,'meta[property="og:title"]',fullTitle);
+  applyMeta(doc,'meta[property="og:url"]',getCanonical());
+  const desc=page.description.trim()||DEFAULT_DESCRIPTION;
+  applyMeta(doc,'meta[name="description"]',desc);
+  applyMeta(doc,'meta[property="og:description"]',desc);
+  doc.querySelector('link[rel="canonical"]')?.setAttribute('href',getCanonical());
+  const crumbs=doc.querySelectorAll('.c-breadcrumb-item');
+  if(crumbs.length){const last=crumbs[crumbs.length-1].querySelector('p')||crumbs[crumbs.length-1];last.textContent=page.title.trim()}
+  const h1=doc.querySelector('h1.p-parts__ttlFull');if(h1)h1.textContent=page.title.trim();
+  const date=doc.querySelector('.c-news-date');if(date){date.textContent=page.date? page.date.replace(/-/g,'/') : '';date.className='c-news-date -new'}
+  const section=doc.querySelector('section.p-news.-content');
+  if(!section)throw Error('ひな型の本文セクションが見つかりません。');
+  const sections=htmlFromBlocks();
+  const buildSection=(content,first,margin='')=>{
+    const node=doc.createElement('section');node.className='p-news -content'+(margin?' '+margin:'');
+    node.innerHTML=`<div class="p-parts__inner${first?' u-pt0':''}"><div class="p-parts__content u-mt0 u-mb0">${content}</div></div>`;
+    return node;
+  };
+  // 元のメインセクションは置き換えます。表示順はその他のお知らせより前に配置。
+  const back='<div class="p-top__link"><a href="/business/information/" class="p-top__link-btn">お知らせ一覧に戻る</a></div>';
+  // 戻るボタンは最後の本文セクション末尾に配置。
+  const finalSection=sections[sections.length-1];
+  finalSection.html += (finalSection.html?'\n':'') + back;
+  const replacement=buildSection(sections[0].html,true,sections[0].margin);
+  section.replaceWith(replacement);
+  let preceding=replacement;
+  for(let i=1;i<sections.length;i++){
+    const next=buildSection(sections[i].html,false,sections[i].margin);
+    preceding.after(next);preceding=next;
+  }
+  return '<!DOCTYPE html>\n'+doc.documentElement.outerHTML+'\n';
+}
+function buildPreviewHtml(production){
+  const doc=new DOMParser().parseFromString(production,'text/html');
+  // プレビューではスクリプトを全て除外。外部サイトの同期JSで描画停止することや
+  // 計測タグ送信・別ページへの遷移を防ぎ、本文とCSSを確実に確認できるようにします。
+  // 公開用HTMLのJSは一切変更しません。
+  doc.querySelectorAll('script,noscript').forEach(x=>x.remove());
+  // CSS・JS・画像・リンクの /business/... はプレビュー時だけ絶対パスへ。
+  // ファイル名だけの相対URLも公開想定ディレクトリを基準に変換します。
+  for(const el of doc.querySelectorAll('*')){
+    for(const attr of ['href','src','poster','action']){
+      const val=el.getAttribute(attr);if(!val)continue;
+      const raw=val.trim();
+      if(raw.startsWith('#')||/^(data:|mailto:|tel:|javascript:|blob:)/i.test(raw))continue;
+      try{el.setAttribute(attr,new URL(raw,DETAIL_BASE).href)}catch(e){}
+    }
+    if(el.hasAttribute('srcset')){
+      // srcsetの基本的なURL一覧。data URL等を含む複雑なsrcsetは変更しません。
+      const srcset=el.getAttribute('srcset');
+      if(!/data:/i.test(srcset))el.setAttribute('srcset',srcset.split(',').map(part=>{
+        const x=part.trim().split(/\s+/);try{x[0]=new URL(x[0],DETAIL_BASE).href}catch(e){}return x.join(' ');
+      }).join(', '));
+    }
+  }
+  const base=doc.createElement('base');base.href=DETAIL_BASE;
+  doc.head.prepend(base);
+  // オフラインでも本文構成を見られる最低限のCSS。実サイトCSSが読み込めれば後者を優先。
+  const fallback=doc.createElement('style');
+  fallback.textContent=`body{margin:0;color:#20293a;font:15px/1.8 sans-serif;background:#fff}main{max-width:1100px;margin:auto;padding:16px}.c-breadcrumb{font-size:12px;margin:8px 0 24px}.c-breadcrumb-inner{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0}.c-breadcrumb-item p{display:inline;margin:0}.p-parts__ttlArea{background:#f1f4fa;padding:25px 18px}.p-parts__ttlFull{font-size:26px;margin:6px 0}.c-news-date{font-size:13px}.p-news{padding:18px}.p-parts__content{max-width:960px;margin:auto}.p-parts__txt{line-height:1.9;margin:14px 0}.p-parts__lead{font-size:21px;margin:24px 0 12px}.p-top__link-btn{display:inline-block;border:1px solid #cad3df;color:#294c88;border-radius:6px;padding:10px 18px}.p-top__link{margin:24px 0}.c-btn-top{margin:30px}`;
+  const siteStyle=doc.head.querySelector('link[rel="stylesheet"]');
+  if(siteStyle)siteStyle.before(fallback);else doc.head.append(fallback);
+  // <style> と style="..." 内のCSS url(...)も必要に応じて実サイト基準で解決。
+  const fixCssUrls=s=>s.replace(/url\(\s*(['"]?)(\/[^/][^)'"\s]*)\1\s*\)/gi,(_,quote,url)=>`url(${quote}${SITE_ORIGIN+url}${quote})`);
+  doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',fixCssUrls(el.getAttribute('style'))));
+  doc.querySelectorAll('style').forEach(el=>el.textContent=fixCssUrls(el.textContent));
+  return '<!DOCTYPE html>\n'+doc.documentElement.outerHTML;
+}
+function validate(){
+  const problems=[];const p=state.page;
+  if(!p.fileName.trim())problems.push('ファイル名を入力してください。');
+  else if(!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(fileBase()))problems.push('ファイル名は半角英数字・ハイフン・アンダースコアのみ使用できます。');
+  if(!p.title.trim())problems.push('ページタイトルを入力してください。');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||Number.isNaN(Date.parse(p.date)))problems.push('掲載日を設定してください。');
+  for(let i=0;i<state.blocks.length;i++){
+    const b=state.blocks[i];
+    if((b.type==='link'||b.type==='image')&&b.url.trim()&&!isSafeUrl(b.url,b.type==='link'))problems.push(`パーツ${i+1}：URLの形式を確認してください。`);
+    if(b.type==='image'&&b.url.trim()&&!b.alt.trim())problems.push(`パーツ${i+1}：画像の代替テキスト（alt）を入力してください。`);
+  }
+  return problems;
+}
+function message(text,type='info'){$('message').className='message'+(type==='error'?' error':type==='success'?' success':'');$('message').textContent=text}
+function invalidate(){
+  previewSignature='';previewHtml='';$('confirmed').checked=false;$('confirmed').disabled=true;
+  $('confirmationLabel').classList.add('inactive');$('downloadButton').disabled=true;
+  // すでに開いているプレビューも旧内容になったことを知らせます。
+  if(previewWindow && !previewWindow.closed){
+    previewWindow.postMessage({channel:PREVIEW_CHANNEL,type:'invalidated'},'*');
+  }
+  $('previewState').textContent='再確認が必要';
+  message('');
+  store();
+}
+function setPageInputs(){
+  const p=state.page;
+  $('fileName').value=p.fileName;$('pageTitle').value=p.title;$('publishDate').value=p.date;$('description').value=p.description;
+}
+function saveData(){return JSON.stringify({version:1,savedAt:new Date().toISOString(),page:state.page,blocks:state.blocks},null,2)}
+function store(){try{localStorage.setItem(STORAGE_KEY,saveData())}catch(e){/* file://設定により保存不可の場合はJSON手動保存を利用 */}}
+function restore(data){
+  if(!data || typeof data!=='object' || !data.page || !Array.isArray(data.blocks))throw Error('入稿データの形式が正しくありません。');
+  const page={...newState().page};
+  for(const key of Object.keys(page))if(Object.prototype.hasOwnProperty.call(data.page,key))page[key]=data.page[key];
+  const allowed=Object.keys(BLOCK_LABELS);
+  const blocks=data.blocks.filter(b=>b&&allowed.includes(b.type)).slice(0,150).map(b=>{
+    const item={...createBlock(b.type),...b,id:makeId()};
+    for(const [key] of MARGIN_DIRECTIONS)item[key]=normalizedMargin(item[key]);
+    return item;
+  });
+  state={page,blocks};setPageInputs();renderBlocks();invalidate();
+}
+function loadSaved(){
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const saved=JSON.parse(raw);if(saved.page&&Array.isArray(saved.blocks)){restore(saved);return}}}catch(e){console.warn('自動保存データは読み込めませんでした',e)}
+  setPageInputs();renderBlocks();invalidate();
+}
+function downloadText(data,name,type){
+  const url=URL.createObjectURL(new Blob([data],{type}));
+  const link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function refreshPreview(){
+  const problems=validate();if(problems.length){message(problems.join('\n'),'error');return}
+  try{
+    const prod=buildProductionHtml();
+    const generatedPreview=buildPreviewHtml(prod);
+    // ローカルHTMLをブラウザーから直接書き換えるのではなく、別HTMLへデータを渡します。
+    // window.open はユーザーのクリック処理中に同期実行して、ポップアップ抑止を避けます。
+    const opened=window.open(PREVIEW_FILE,'aeonBusinessPagePreview');
+    if(!opened){message('プレビューを別タブで開けませんでした。ブラウザーのポップアップ設定をご確認ください。','error');return}
+    previewWindow=opened;
+    previewHtml=generatedPreview;
+    previewSignature=signature();
+    $('confirmed').checked=false;$('confirmed').disabled=true;
+    $('confirmationLabel').classList.add('inactive');$('downloadButton').disabled=true;
+    $('previewState').textContent='プレビューを起動中';
+    message('別タブを開いています。プレビューが表示されたら内容を確認してください。');
+    opened.focus();
+  }catch(err){message('プレビュー生成に失敗しました：'+err.message,'error');console.error(err)}
+}
+
+// 専用プレビューHTMLの読み込み完了を待ち、現在のプレビュー内容を送ります。
+window.addEventListener('message',event=>{
+  if(!previewWindow || event.source!==previewWindow)return;
+  const data=event.data;
+  if(!data || data.channel!==PREVIEW_CHANNEL)return;
+  if(data.type==='ready'){
+    if(previewHtml && previewSignature && previewSignature===signature()){
+      previewWindow.postMessage({
+        channel:PREVIEW_CHANNEL,type:'render',html:previewHtml,
+        title:state.page.title.trim(),pageUrl:getCanonical(),signature:previewSignature
+      },'*');
+    }
+  }else if(data.type==='rendered' && data.signature===previewSignature && previewSignature===signature()){
+    $('confirmed').disabled=false;
+    $('confirmationLabel').classList.remove('inactive');
+    $('previewState').textContent='プレビュー表示済み';
+    message('別タブにプレビューを表示しました。内容を確認後、下の確認チェックを入れると公開用HTMLを保存できます。','success');
+  }
+});
+
+// --- イベント登録：ページ基本情報 ---
+const basicFields={fileName:'fileName',pageTitle:'title',publishDate:'date',description:'description'};
+for(const [id,key] of Object.entries(basicFields)){
+  const inputEl=$(id);
+  const update=()=>{state.page[key]=inputEl.type==='checkbox'?inputEl.checked:inputEl.value;invalidate()};
+  inputEl.addEventListener('input',update);inputEl.addEventListener('change',update);
+}
+$('fileName').addEventListener('blur',()=>{
+  // .htmlと入力された場合も、表示欄の二重拡張子にならないよう除去します。
+  if(/\.html$/i.test($('fileName').value)){$('fileName').value=$('fileName').value.replace(/\.html$/i,'');state.page.fileName=$('fileName').value;invalidate()}
+});
+// --- 本文パーツ ---
+$('addBlock').addEventListener('click',()=>{
+  const item=createBlock($('blockType').value);if(!item)return;
+  state.blocks.push(item);renderBlocks(item.id);invalidate();
+  $('blockList').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+$('blockList').addEventListener('input',onBlockInput);
+$('blockList').addEventListener('change',onBlockInput);
+function onBlockInput(event){
+  const node=event.target.closest('.block');if(!node)return;
+  const block=state.blocks.find(b=>b.id===node.dataset.id);if(!block)return;
+  const fieldName=event.target.dataset.field;if(!fieldName)return;
+  block[fieldName]=MARGIN_DIRECTIONS.some(([key])=>key===fieldName)
+    ? normalizedMargin(event.target.value)
+    : event.target.type==='checkbox'?event.target.checked:event.target.value;
+  updateTitleBadge(block,node);invalidate();
+}
+$('blockList').addEventListener('click',event=>{
+  const btn=event.target.closest('button[data-action]');if(!btn)return;
+  const node=btn.closest('.block');const i=state.blocks.findIndex(b=>b.id===node?.dataset.id);if(i<0)return;
+  const act=btn.dataset.action;
+  if(act==='toggle'){
+    const opening=!node.classList.contains('open');node.classList.toggle('open',opening);
+    node.querySelector('.block-fields').hidden=!opening;btn.setAttribute('aria-expanded',String(opening));return;
+  }
+  if(act==='up'&&i>0)[state.blocks[i-1],state.blocks[i]]=[state.blocks[i],state.blocks[i-1]];
+  else if(act==='down'&&i<state.blocks.length-1)[state.blocks[i],state.blocks[i+1]]=[state.blocks[i+1],state.blocks[i]];
+  else if(act==='duplicate'){const copy=JSON.parse(JSON.stringify(state.blocks[i]));copy.id=makeId();state.blocks.splice(i+1,0,copy)}
+  else if(act==='delete'){if(!confirm('このパーツを削除しますか？'))return;state.blocks.splice(i,1)}
+  else return;
+  renderBlocks();invalidate();
+});
+$('blockList').addEventListener('dragstart',event=>{
+  if(event.target.closest('input,textarea,select,button')){event.preventDefault();return}
+  const node=event.target.closest('.block');if(!node)return;
+  draggingId=node.dataset.id;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',draggingId);
+});
+$('blockList').addEventListener('dragover',event=>{
+  const node=event.target.closest('.block');if(!node||node.dataset.id===draggingId)return;
+  event.preventDefault();$('blockList').querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'));node.classList.add('drag-over');
+});
+$('blockList').addEventListener('drop',event=>{
+  event.preventDefault();const node=event.target.closest('.block');const from=state.blocks.findIndex(b=>b.id===draggingId),to=state.blocks.findIndex(b=>b.id===node?.dataset.id);
+  if(from!==-1&&to!==-1&&from!==to){const [moved]=state.blocks.splice(from,1);state.blocks.splice(to,0,moved);renderBlocks();invalidate()}
+  draggingId='';$('blockList').querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'));
+});
+$('blockList').addEventListener('dragend',()=>{draggingId='';$('blockList').querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'))});
+$('previewButton').addEventListener('click',refreshPreview);
+$('confirmed').addEventListener('change',()=>{$('downloadButton').disabled=!$('confirmed').checked || !previewSignature || previewSignature!==signature()});
+$('downloadButton').addEventListener('click',()=>{
+  if(!previewSignature||previewSignature!==signature()||!$('confirmed').checked){message('ダウンロード前に最新のプレビューと確認チェックが必要です。','error');return}
+  const problems=validate();if(problems.length){message(problems.join('\n'),'error');return}
+  downloadText(buildProductionHtml(),fileName(),'text/html;charset=utf-8');
+  message(fileName()+' をダウンロードしました。プレビュー用に変換したURLは保存HTMLに含まれません。','success');
+});
+$('saveDraft').addEventListener('click',()=>downloadText(saveData(),(fileBase()||'business-page')+'_draft.json','application/json;charset=utf-8'));
+$('loadDraft').addEventListener('click',()=>$('draftInput').click());
+$('draftInput').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{const data=JSON.parse(await file.text());if(!confirm('現在の入力内容をJSONの内容で置き換えますか？'))return;restore(data);message('入稿データを復元しました。プレビューを更新してください。','success')}
+  catch(e){message('JSONファイルを読み込めませんでした：'+e.message,'error')}finally{event.target.value=''}
+});
+$('clearAll').addEventListener('click',()=>{if(!confirm('入力内容をすべて削除して初期化しますか？'))return;state=newState();setPageInputs();renderBlocks();invalidate()});
+$('loadExample').addEventListener('click',()=>{
+  if(!confirm('添付business.htmlのサンプル内容で、現在の入力内容を置き換えますか？'))return;
+  state={page:{fileName:'20261028',title:'システムメンテナンスのお知らせ(実施延期)',date:'2026-10-28',description:''},blocks:[
+    {...createBlock('paragraph'),name:'冒頭文',text:'平素より暮らしのマネーサイト（加盟店さま向けサービスページ）をご利用いただきありがとうございます。'},
+    {...createBlock('paragraph'),name:'本文',text:'10/22に掲載したシステムメンテナンス(10/29実施予定)につきまして、弊社都合により延期とさせていただきます。実施日時が決まりましたら改めてご案内いたします。'},
+    {...createBlock('paragraph'),name:'結び',text:'ご迷惑をおかけいたしますが、何卒ご理解いただきますようよろしくお願いいたします。'}
+  ]};
+  setPageInputs();renderBlocks();invalidate();message('元business.htmlのサンプルを読み込みました。「別タブでプレビューを開く」で確認できます。','success');
+});
+loadSaved();
+</script>
+</body>
+</html>
