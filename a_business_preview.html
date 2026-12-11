@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business ページプレビュー</title>
+  <style>
+    :root{--ink:#17243a;--muted:#60738e;--line:#d9e3f0;--blue:#3657dc;--bg:#edf2f9}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:13px 22px;background:#111e36;color:#fff}
+    .heading{min-width:0;flex:1}.heading small{display:block;color:#a8bdf5;font-size:10px;font-weight:800;letter-spacing:.13em}
+    h1{font-size:17px;line-height:1.4;margin:2px 0;overflow-wrap:anywhere}.page-url{display:block;color:#c0cbe3;font-size:11px;overflow-wrap:anywhere}
+    .controls{display:flex;align-items:center;gap:8px}.mode{color:#dae5f8;background:#243654;border:1px solid #546987;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;white-space:nowrap}
+    .mode[aria-pressed="true"]{background:#e8eeff;color:#213f9b;border-color:#e8eeff;font-weight:800}
+    .status{padding:10px 22px;font-size:12px;color:#33547b;background:#e5edff;border-bottom:1px solid #d2ddf0}
+    .status.warn{color:#93551e;background:#fff2da;border-color:#f1d49c}.status.error{color:#973342;background:#fff0f1;border-color:#f5ced4}
+    .workspace{padding:17px;min-height:calc(100vh - 120px);display:flex;align-items:stretch;justify-content:center}
+    .frame-shell{width:100%;height:calc(100vh - 160px);min-height:550px;background:#fff;box-shadow:0 6px 26px #20314b22;border:1px solid #d4dfeb;border-radius:8px;overflow:hidden;transition:width .2s ease}
+    .frame-shell.mobile{width:min(390px,100%)}
+    iframe{border:0;width:100%;height:100%;background:#fff;display:none}
+    .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:25px;min-height:340px;height:100%;text-align:center;color:var(--muted)}
+    .placeholder strong{font-size:16px;color:var(--ink)}.placeholder p{max-width:460px;margin:0}
+    @media(max-width:640px){.toolbar{padding:12px}.heading{flex-basis:100%}.controls{width:100%}.mode{flex:1}.status{padding:10px 12px}.workspace{padding:10px}.frame-shell{min-height:430px;height:calc(100vh - 190px)}}
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="heading"><small>BUSINESS / PREVIEW ONLY</small><h1 id="pageTitle">お知らせページ プレビュー</h1><span id="pageUrl" class="page-url">入稿ツールからページ情報を受信します。</span></div>
+    <div class="controls"><button type="button" class="mode" id="desktop" aria-pressed="true">PC表示</button><button type="button" class="mode" id="mobile" aria-pressed="false">スマホ表示</button></div>
+  </header>
+  <div class="status" id="status" role="status">作成ツールからのプレビューデータを待っています…</div>
+  <main class="workspace">
+    <div class="frame-shell" id="frameShell">
+      <div class="placeholder" id="placeholder"><strong>プレビュー待機中</strong><p>作成ツール側の「別タブでプレビューを開く」ボタンから、このページを開いてください。</p></div>
+      <iframe id="previewFrame" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="お知らせページのプレビュー"></iframe>
+    </div>
+  </main>
+  <script>
+    'use strict';
+    const CHANNEL='aeon-business-page-preview-v1';
+    const $=id=>document.getElementById(id);
+    const setStatus=(msg,type='')=>{$('status').textContent=msg;$('status').className='status'+(type?' '+type:'')};
+    for(const mode of ['desktop','mobile']){
+      $(mode).addEventListener('click',()=>{
+        $('frameShell').classList.toggle('mobile',mode==='mobile');
+        for(const key of ['desktop','mobile'])$(key).setAttribute('aria-pressed',String(key===mode));
+      });
+    }
+    window.addEventListener('message',event=>{
+      if(event.source!==window.opener)return;
+      const data=event.data;
+      if(!data||data.channel!==CHANNEL)return;
+      if(data.type==='render'){
+        // iframe内ではJSを許可せず、リンク先のみユーザーのクリックで別タブに開きます。
+        $('pageTitle').textContent=data.title||'お知らせページ プレビュー';
+        $('pageUrl').textContent=data.pageUrl||'';
+        $('previewFrame').srcdoc=data.html||'';
+        $('placeholder').style.display='none';
+        $('previewFrame').style.display='block';
+        document.title=(data.title||'Business')+' | プレビュー';
+        setStatus('プレビュー表示中｜リンク先は新しいタブで開きます。実サイトCSSの読み込みにはネットワーク接続が必要です。');
+        window.opener.postMessage({channel:CHANNEL,type:'rendered',signature:data.signature},'*');
+      }else if(data.type==='invalidated'){
+        setStatus('入稿ツールで入力内容が変更されました。この画面は更新前の内容です。作成ツールからプレビューし直してください。','warn');
+      }
+    });
+    if(window.opener){
+      window.opener.postMessage({channel:CHANNEL,type:'ready'},'*');
+    }else{
+      setStatus('作成ツールから開かれていません。同じフォルダにある作成ツールの「別タブでプレビューを開く」を押してください。','error');
+    }
+  </script>
+</body>
+</html>
